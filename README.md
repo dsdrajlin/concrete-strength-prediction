@@ -52,7 +52,7 @@ The notebook explores the distributions, potential outliers, feature relationshi
 
 ## Project Structure
 
-The following structure describes the intended final implementation. The source data, data preparation and EDA notebook, and analysis dependencies are available.
+The following structure describes the intended final implementation. The source data, notebook with data preparation, exploratory analysis and regression model experiments, and analysis dependencies are available.
 
 ```text
 concrete-strength-prediction/
@@ -87,6 +87,24 @@ concrete-strength-prediction/
 | MAE (MPa) | Average absolute prediction error |
 | R² | Proportion of target variance explained by the model |
 
+### Initial regression model comparison
+
+The notebook compares the original eight predictors with an engineered set that adds total binder content, water-to-cement ratio, water-to-binder ratio and logarithmic age. Each configuration is evaluated with the same five group-aware cross-validation folds on the development set.
+
+The table shows the best feature configuration for each regression algorithm. All metrics are means across validation folds.
+
+| Model | Feature set | RMSE (MPa) | MAE (MPa) | R² |
+| --- | --- | ---: | ---: | ---: |
+| Extra Trees | Engineered | 5.223 | 3.554 | 0.889 |
+| Gradient boosting | Engineered | 5.637 | 4.186 | 0.869 |
+| Random forest | Engineered | 5.647 | 4.038 | 0.869 |
+| Ridge regression | Engineered | 7.037 | 5.555 | 0.796 |
+| Linear regression | Engineered | 7.042 | 5.560 | 0.796 |
+| Decision tree | Engineered | 7.297 | 4.929 | 0.785 |
+| Mean baseline | Original | 15.846 | 12.852 | -0.013 |
+
+Extra Trees with engineered features leads the initial comparison. Hyperparameter tuning and final evaluation on the held-out test set remain the next stage.
+
 ## Technology Stack
 
 | Component | Planned technology |
@@ -104,7 +122,7 @@ concrete-strength-prediction/
 - [x] **Project definition** — describe the regression problem, dataset, repository structure and implementation plan.
 - [x] **Data preparation** — obtain the data, inspect its schema, standardize column names, verify units and examine missing values, duplicates and invalid observations.
 - [x] **Exploratory data analysis** — investigate feature and target distributions, correlations, outliers, strength variation with age and feature importance.
-- [ ] **Model experiments** — establish baselines, compare regression algorithms and assess engineered features.
+- [x] **Model experiments** — establish baselines, compare regression algorithms and assess engineered features.
 - [ ] **Hyperparameter tuning and evaluation** — tune candidate models, select the best model by validation RMSE and report held-out performance using RMSE, MAE and R².
 - [ ] **Training pipeline** — reproduce the chosen preprocessing and training steps in `train.py` and export the model artifact.
 - [ ] **Prediction service** — implement `POST /predict`, validate numeric inputs and return predicted strength in MPa.
@@ -124,6 +142,6 @@ python -m pip install -r requirements.txt
 jupyter notebook notebook.ipynb
 ```
 
-Run all cells to reproduce data preparation, exploratory statistics and charts. The notebook reads the source CSV and prepares the development and test sets in memory.
+Run all cells to reproduce data preparation, exploratory statistics, charts and cross-validated model comparisons. The notebook reads the source CSV and prepares the development and test sets in memory.
 
 The training pipeline, prediction service and Docker configuration will be implemented in the subsequent stages. The final documentation will include training commands, API examples and deployment evidence.
