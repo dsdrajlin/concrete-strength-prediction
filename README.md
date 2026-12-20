@@ -12,7 +12,7 @@ The model will help engineers and laboratory teams compare candidate mixtures, e
 
 ## Dataset
 
-The project uses the [Concrete Compressive Strength Data Set on Kaggle](https://www.kaggle.com/datasets/elikplim/concrete-compressive-strength-data-set), originally published by I-Cheng Yeh through the UCI Machine Learning Repository. The original dataset contains 1,030 observations, eight numerical predictors and one continuous target. The downloaded data will be inspected to confirm its contents before training.
+The project uses the [Concrete Compressive Strength Data Set on Kaggle](https://www.kaggle.com/datasets/elikplim/concrete-compressive-strength-data-set), originally published by I-Cheng Yeh through the UCI Machine Learning Repository. The downloaded dataset contains 1,030 observations, eight numerical predictors and one continuous target.
 
 | Field | Role | Unit |
 | --- | --- | --- |
@@ -30,17 +30,34 @@ The project uses the [Concrete Compressive Strength Data Set on Kaggle](https://
 
 ### Download the data
 
-1. Open the [Kaggle dataset page](https://www.kaggle.com/datasets/elikplim/concrete-compressive-strength-data-set).
-2. Download the dataset and extract the archive into the `data/` directory.
-3. Keep the original data file in that directory. The notebook and training script will use a documented input path after the dataset is inspected.
+The original CSV is available at `data/concrete_data.csv`. To obtain a fresh copy, download the archive from the [Kaggle dataset page](https://www.kaggle.com/datasets/elikplim/concrete-compressive-strength-data-set) and extract `concrete_data.csv` into the `data/` directory.
+
+### Data preparation
+
+The notebook standardizes column names, validates numeric types and values, and removes 25 exact duplicate rows, leaving 1,005 observations. Different strength measurements for the same mixture and age are retained. A group-based split keeps all observations from a given concrete mixture together, reserving approximately 20% of unique mixtures for the final test set.
+
+| Partition | Observations | Unique mixtures |
+| --- | ---: | ---: |
+| Development | 800 | 341 |
+| Test | 205 | 86 |
+
+### Exploratory data analysis
+
+The notebook explores the distributions, potential outliers, feature relationships and exploratory feature relevance using the 800 development observations. The held-out test set is reserved for final evaluation.
+
+- Development strength ranges from 2.33 to 80.20 MPa, with a median of 33.78 MPa.
+- Age, water and cement have the highest individual mutual information scores. Age has a stronger rank correlation with strength than linear correlation.
+- Comparing identical mixtures measured at 7 and 28 days shows a median strength gain of 12.31 MPa across 86 mixtures.
+- Total binder content, water-to-binder ratio and logarithmic age exhibit stronger linear correlations with strength than their corresponding original inputs. These features will be evaluated during model selection.
 
 ## Project Structure
 
-The repository is currently in the planning stage. The following structure describes the intended final implementation.
+The following structure describes the intended final implementation. The source data, data preparation and EDA notebook, and analysis dependencies are available.
 
 ```text
 concrete-strength-prediction/
-├── data/                 # Source dataset
+├── data/
+│   └── concrete_data.csv # Original source dataset
 ├── models/               # Trained model artifact
 ├── reports/              # Evaluation results and deployment evidence
 ├── notebook.ipynb        # Data preparation, EDA and model selection
@@ -85,8 +102,8 @@ concrete-strength-prediction/
 ## Implementation Roadmap
 
 - [x] **Project definition** — describe the regression problem, dataset, repository structure and implementation plan.
-- [ ] **Data preparation** — obtain the data, inspect its schema, standardize column names, verify units and examine missing values, duplicates and invalid observations.
-- [ ] **Exploratory data analysis** — investigate feature and target distributions, correlations, outliers, strength variation with age and feature importance.
+- [x] **Data preparation** — obtain the data, inspect its schema, standardize column names, verify units and examine missing values, duplicates and invalid observations.
+- [x] **Exploratory data analysis** — investigate feature and target distributions, correlations, outliers, strength variation with age and feature importance.
 - [ ] **Model experiments** — establish baselines, compare regression algorithms and assess engineered features.
 - [ ] **Hyperparameter tuning and evaluation** — tune candidate models, select the best model by validation RMSE and report held-out performance using RMSE, MAE and R².
 - [ ] **Training pipeline** — reproduce the chosen preprocessing and training steps in `train.py` and export the model artifact.
@@ -98,17 +115,15 @@ concrete-strength-prediction/
 
 ## Running the Project
 
-The data can be downloaded using the instructions above. The training pipeline, prediction service and Docker configuration will be implemented in the subsequent stages.
-
-Once implemented, the project is intended to be run from the repository root with the following workflow.
+Run the following commands from the repository root to create a Python 3.12 virtual environment, install the notebook dependencies and open the analysis notebook.
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 jupyter notebook notebook.ipynb
-python train.py
-uvicorn predict:app --host 0.0.0.0 --port 9696
 ```
 
-The completed service will also support execution through Docker. Final setup instructions, tested commands, sample requests and deployment evidence will be added as each component is completed.
+Run all cells to reproduce data preparation, exploratory statistics and charts. The notebook reads the source CSV and prepares the development and test sets in memory.
+
+The training pipeline, prediction service and Docker configuration will be implemented in the subsequent stages. The final documentation will include training commands, API examples and deployment evidence.
