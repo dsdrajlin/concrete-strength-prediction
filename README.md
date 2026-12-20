@@ -52,7 +52,7 @@ The notebook explores the distributions, potential outliers, feature relationshi
 
 ## Project Structure
 
-The following structure describes the intended final implementation. The source data, notebook with data preparation, exploratory analysis and regression model experiments, and analysis dependencies are available.
+The following structure describes the intended final implementation. The source data, notebook covering data preparation through final model evaluation, and analysis dependencies are available.
 
 ```text
 concrete-strength-prediction/
@@ -103,7 +103,32 @@ The table shows the best feature configuration for each regression algorithm. Al
 | Decision tree | Engineered | 7.297 | 4.929 | 0.785 |
 | Mean baseline | Original | 15.846 | 12.852 | -0.013 |
 
-Extra Trees with engineered features leads the initial comparison. Hyperparameter tuning and final evaluation on the held-out test set remain the next stage.
+### Hyperparameter tuning and final model
+
+Group-aware grid search evaluates 96 configurations across Extra Trees, random forest and gradient boosting, including both feature sets. Each configuration uses the same five validation folds, for a total of 480 cross-validation fits.
+
+| Model | Feature set | Best validation RMSE (MPa) |
+| --- | --- | ---: |
+| Extra Trees | Engineered | 5.223 |
+| Gradient boosting | Engineered | 5.331 |
+| Extra Trees | Original | 5.356 |
+| Random forest | Engineered | 5.536 |
+| Gradient boosting | Original | 5.550 |
+| Random forest | Original | 5.995 |
+
+The search selects **Extra Trees with engineered features**, using 200 estimators, unlimited tree depth, a minimum of one sample per leaf, `max_features=1.0` and random seed 42. The original Extra Trees settings achieve the lowest validation RMSE within the search grid.
+
+### Held-out test performance
+
+After model selection, the pipeline is fitted on the 800 development observations and evaluated on the 205 test observations from 86 unseen mixtures.
+
+| Metric | Cross-validation mean | Held-out test |
+| --- | ---: | ---: |
+| RMSE (MPa) | 5.223 | 5.587 |
+| MAE (MPa) | 3.554 | 3.560 |
+| R² | 0.889 | 0.902 |
+
+The mean signed test residual is -0.17 MPa, and the largest absolute error is 27.69 MPa. The notebook includes residual analysis, predicted-versus-measured charts, and age-specific performance. The five largest absolute errors occur in observations at 28 days.
 
 ## Technology Stack
 
@@ -123,7 +148,7 @@ Extra Trees with engineered features leads the initial comparison. Hyperparamete
 - [x] **Data preparation** — obtain the data, inspect its schema, standardize column names, verify units and examine missing values, duplicates and invalid observations.
 - [x] **Exploratory data analysis** — investigate feature and target distributions, correlations, outliers, strength variation with age and feature importance.
 - [x] **Model experiments** — establish baselines, compare regression algorithms and assess engineered features.
-- [ ] **Hyperparameter tuning and evaluation** — tune candidate models, select the best model by validation RMSE and report held-out performance using RMSE, MAE and R².
+- [x] **Hyperparameter tuning and evaluation** — tune candidate models, select the best model by validation RMSE and report held-out performance using RMSE, MAE and R².
 - [ ] **Training pipeline** — reproduce the chosen preprocessing and training steps in `train.py` and export the model artifact.
 - [ ] **Prediction service** — implement `POST /predict`, validate numeric inputs and return predicted strength in MPa.
 - [ ] **Environment and containerization** — record dependency versions, build the Docker image and verify the prediction service locally.
@@ -142,6 +167,6 @@ python -m pip install -r requirements.txt
 jupyter notebook notebook.ipynb
 ```
 
-Run all cells to reproduce data preparation, exploratory statistics, charts and cross-validated model comparisons. The notebook reads the source CSV and prepares the development and test sets in memory.
+Run all cells to reproduce data preparation, exploratory statistics, charts, cross-validated model comparisons, hyperparameter tuning and final test evaluation. The notebook reads the source CSV and prepares the development and test sets in memory.
 
 The training pipeline, prediction service and Docker configuration will be implemented in the subsequent stages. The final documentation will include training commands, API examples and deployment evidence.
