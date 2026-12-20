@@ -52,15 +52,17 @@ The notebook explores the distributions, potential outliers, feature relationshi
 
 ## Project Structure
 
-The following structure describes the intended final implementation. The source data, notebook covering data preparation through final model evaluation, and analysis dependencies are available.
+The following structure describes the intended final implementation. The source data, notebook covering data preparation through final model evaluation, shared feature transformations and standalone training script are available.
 
 ```text
 concrete-strength-prediction/
 ├── data/
 │   └── concrete_data.csv # Original source dataset
-├── models/               # Trained model artifact
+├── models/
+│   └── model.joblib      # Generated model pipeline
 ├── reports/              # Evaluation results and deployment evidence
 ├── notebook.ipynb        # Data preparation, EDA and model selection
+├── features.py           # Shared feature schema and transformations
 ├── train.py              # Reproducible training and model serialization
 ├── predict.py            # REST API for inference
 ├── requirements.txt      # Python dependencies
@@ -149,7 +151,7 @@ The mean signed test residual is -0.17 MPa, and the largest absolute error is 27
 - [x] **Exploratory data analysis** — investigate feature and target distributions, correlations, outliers, strength variation with age and feature importance.
 - [x] **Model experiments** — establish baselines, compare regression algorithms and assess engineered features.
 - [x] **Hyperparameter tuning and evaluation** — tune candidate models, select the best model by validation RMSE and report held-out performance using RMSE, MAE and R².
-- [ ] **Training pipeline** — reproduce the chosen preprocessing and training steps in `train.py` and export the model artifact.
+- [x] **Training pipeline** — reproduce the chosen preprocessing and training steps in `train.py` and export the model artifact.
 - [ ] **Prediction service** — implement `POST /predict`, validate numeric inputs and return predicted strength in MPa.
 - [ ] **Environment and containerization** — record dependency versions, build the Docker image and verify the prediction service locally.
 - [ ] **Deployment** — document local deployment with evidence of a working request. Pursue cloud deployment for the optional capstone credit.
@@ -169,4 +171,22 @@ jupyter notebook notebook.ipynb
 
 Run all cells to reproduce data preparation, exploratory statistics, charts, cross-validated model comparisons, hyperparameter tuning and final test evaluation. The notebook reads the source CSV and prepares the development and test sets in memory.
 
-The training pipeline, prediction service and Docker configuration will be implemented in the subsequent stages. The final documentation will include training commands, API examples and deployment evidence.
+### Train and serialize the final model
+
+With the virtual environment active, run the standalone training script from the repository root.
+
+```bash
+python train.py
+```
+
+The script loads `data/concrete_data.csv`, validates and deduplicates the data, reproduces the group-based development/test split, trains the selected Extra Trees model on the development set and prints the held-out test metrics. Feature transformations are defined in `features.py` and shared by the notebook and training pipeline.
+
+The fitted scikit-learn pipeline is saved to `models/model.joblib`. The artifact is generated locally and excluded from Git, so it can be recreated by running the training script. Optionally, specify different input and output paths.
+
+```bash
+python train.py --data-path data/concrete_data.csv --model-path models/model.joblib
+```
+
+The serialized pipeline accepts a pandas DataFrame with the eight original predictors in the order defined by `FEATURE_COLUMNS`. The pipeline calculates the four engineered features internally when making predictions in MPa. The `features.py` module and pinned dependencies must be available when loading the artifact with `joblib.load`.
+
+The prediction service and Docker configuration will be implemented in the subsequent stages.
