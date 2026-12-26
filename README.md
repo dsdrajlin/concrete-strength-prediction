@@ -52,7 +52,7 @@ The notebook explores the distributions, potential outliers, feature relationshi
 
 ## Project Structure
 
-The following structure describes the intended final implementation. The source data, notebook covering data preparation through final evaluation, standalone training script, prediction API and API tests are available.
+The repository includes the source data, analysis notebook, training script, prediction API, tests and Docker build files.
 
 ```text
 concrete-strength-prediction/
@@ -67,7 +67,8 @@ concrete-strength-prediction/
 ├── predict.py            # REST API for inference
 ├── tests/
 │   └── test_predict.py   # Prediction and validation tests
-├── requirements.txt      # Python dependencies
+├── requirements.txt      # Full environment for analysis and testing
+├── requirements-api.txt  # Dependencies for training and serving
 ├── Dockerfile            # Container configuration
 ├── .dockerignore         # Docker build exclusions
 ├── .gitignore
@@ -156,7 +157,7 @@ The mean signed test residual is -0.17 MPa, and the largest absolute error is 27
 - [x] **Hyperparameter tuning and evaluation** — tune candidate models, select the best model by validation RMSE and report held-out performance using RMSE, MAE and R².
 - [x] **Training pipeline** — reproduce the chosen preprocessing and training steps in `train.py` and export the model artifact.
 - [x] **Prediction service** — implement `POST /predict`, validate numeric inputs and return predicted strength in MPa.
-- [ ] **Environment and containerization** — record dependency versions, build the Docker image and verify the prediction service locally.
+- [x] **Environment and containerization** — record dependency versions, build the Docker image and verify the prediction service locally.
 - [ ] **Deployment** — document local deployment with evidence of a working request. Pursue cloud deployment for the optional capstone credit.
 - [ ] **Final documentation and reproducibility** — verify a clean setup from the repository, document the model results, API examples and exact execution commands, and prepare the public GitHub repository for submission.
 - [ ] **Capstone submission** — submit the public repository URL and final commit ID, then complete the three required peer reviews in the [course portal](https://datatalks.club/courses/ml-zoomcamp/2026/project/capstone1).
@@ -230,7 +231,7 @@ curl -X POST http://127.0.0.1:9696/predict \
   }'
 ```
 
-Expected response (HTTP 200)
+Example response from the local macOS environment (HTTP 200)
 
 ```json
 {
@@ -254,4 +255,26 @@ python -m pytest -q
 
 The tests verify that predictions match the serialized pipeline, valid mixtures with optional ingredients set to zero are accepted, invalid requests receive HTTP 422, and the service requires a trained model at startup. No running server is required for the tests.
 
-The Docker configuration will be implemented in the subsequent stage.
+### Build and run with Docker
+
+Start Docker and run these commands from the repository root. The build trains the pipeline from the committed CSV using Python 3.12 and `requirements-api.txt`. A fresh clone has everything needed for the build. The final image runs as a non-root user and includes the trained pipeline, feature transformations and API.
+
+```bash
+docker build -t concrete-strength:local .
+docker run --rm -p 127.0.0.1:9696:9696 concrete-strength:local
+```
+
+Once Uvicorn reports that startup is complete, check the service from a second terminal.
+
+```bash
+curl -fsS http://127.0.0.1:9696/health
+```
+
+The health endpoint returns `{"status":"ok"}`. Send the [example prediction request](#example-prediction-request) to the same address or use [Swagger UI](http://127.0.0.1:9696/docs). Press Ctrl+C in the server terminal to stop the container.
+
+The Linux ARM64 build returned HTTP 200 and `{"predicted_strength_mpa":41.663600000000024}` for the example mixture. Setting `cement` to zero returned HTTP 422. Retraining in the container produced slightly different results from the macOS run, even with the same split and random seed.
+
+| Environment | Test RMSE (MPa) | Test MAE (MPa) | Test R² |
+| --- | ---: | ---: | ---: |
+| macOS notebook and training script | 5.587 | 3.560 | 0.902 |
+| Docker on Linux ARM64 | 5.598 | 3.566 | 0.901 |
