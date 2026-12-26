@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: concrete-strength-prediction
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: main
+    autoDeployTrigger: "off"
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "9696"

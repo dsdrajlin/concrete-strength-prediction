@@ -72,6 +72,7 @@ concrete-strength-prediction/
 ├── requirements.txt      # Full environment for analysis and testing
 ├── requirements-api.txt  # Dependencies for training and serving
 ├── Dockerfile            # Container configuration
+├── render.yaml           # Render Blueprint for the web service
 ├── .dockerignore         # Docker build exclusions
 ├── .gitignore
 └── README.md
@@ -285,11 +286,14 @@ The Linux ARM64 build returned HTTP 200 and `{"predicted_strength_mpa":41.663600
 
 The [public API](https://concrete-strength-prediction-6gl0.onrender.com/docs) runs on Render's Free plan in Oregon. The first deployment used commit `4fa5abf` on `main`.
 
-1. In the [Render dashboard](https://dashboard.render.com/), select **New → Web Service → Public Git Repository**.
-2. Connect `https://github.com/dsdrajlin/concrete-strength-prediction` and select `main`. Choose **Docker** and the **Free** instance type.
-3. Leave the root directory and Docker command blank. Use the repository root as the build context and `./Dockerfile` as the Dockerfile path.
-4. Under **Advanced**, set **Health Check Path** to `/health` and select **Deploy web service**. The Docker build trains the model from the CSV. Render detects the Uvicorn listener on port 9696.
-5. Wait for **Live**, then use the assigned HTTPS URL below. For later changes, use **Manual Deploy → Deploy latest commit** because this service uses a public Git URL. [Render deployment guide](https://render.com/docs/deploys)
+The [Render Blueprint](render.yaml) defines a Docker web service on the Free plan in Oregon. It builds from the repository root, trains the model from the CSV, sets `PORT` to 9696 and checks `/health`. The existing public service was created manually.
+
+1. Push the repository, including `render.yaml`, to the `main` branch of a GitHub repository you can connect to Render.
+2. In the [Render dashboard](https://dashboard.render.com/), select **New → Blueprint** and connect that repository. Select `main` and use the root `render.yaml` file.
+3. Review the proposed service before applying the Blueprint. Render can adopt a service with the same name in your workspace. For a separate deployment, change the service name in your copy of the file before connecting it.
+4. Apply the Blueprint and wait for **Live**. Copy the assigned HTTPS URL and substitute it for `SERVICE_URL` below. The Blueprint uses manual deployments for code changes. Use **Manual Deploy → Deploy latest commit** after pushing updates. [Render Blueprint guide](https://render.com/docs/infrastructure-as-code)
+
+The Blueprint passed [Render's JSON Schema](https://render.com/schema/render.yaml.json) validation. For a workspace-specific check, run `render blueprints validate render.yaml` with the authenticated Render CLI and a selected workspace. [Blueprint validation](https://render.com/docs/blueprint-spec#validating-blueprints)
 
 Free services spin down after 15 minutes of inactivity. Allow extra time for the first request. [Render free service limits](https://render.com/docs/free)
 
