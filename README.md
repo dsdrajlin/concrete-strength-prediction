@@ -4,13 +4,17 @@ A machine learning regression project developed for the [Machine Learning Zoomca
 
 [Live API documentation](https://concrete-strength-prediction-6gl0.onrender.com/docs) · [Health check](https://concrete-strength-prediction-6gl0.onrender.com/health)
 
+**Final model.** Extra Trees with 12 predictors achieved an RMSE of **5.587 MPa**, an MAE of **3.560 MPa** and an R² of **0.902** on 205 observations from 86 unseen mixtures.
+
+[Reproduce the results](#running-the-project) · [Test the deployed API](#deploy-to-render) · [View the analysis notebook](notebook.ipynb)
+
 ## Problem Description
 
 Concrete compressive strength is an important property of concrete. It depends on the proportions of the materials in the mix, the water content and the age of the concrete. These relationships can be nonlinear, making it difficult to estimate strength from the mixture composition alone.
 
 The objective is to predict the compressive strength of a concrete mixture in megapascals (MPa) using its seven constituent quantities and age in days.
 
-The model will help engineers and laboratory teams compare candidate mixtures, estimate strength at different ages and prioritize mixtures for physical testing during preliminary mix design. For example, a user could estimate the 28-day strength of two mixes with different cement and water contents before selecting candidates for laboratory evaluation. The REST API accepts mixture composition and age and returns the estimated strength in MPa.
+The model helps engineers and laboratory teams compare candidate mixtures, estimate strength at different ages and prioritize mixtures for physical testing during preliminary mix design. For example, a user could estimate the 28-day strength of two mixes with different cement and water contents before selecting candidates for laboratory evaluation. The REST API accepts mixture composition and age and returns the estimated strength in MPa.
 
 ## Dataset
 
@@ -50,7 +54,7 @@ The notebook explores the distributions, potential outliers, feature relationshi
 - Development strength ranges from 2.33 to 80.20 MPa, with a median of 33.78 MPa.
 - Age, water and cement have the highest individual mutual information scores. Age has a stronger rank correlation with strength than linear correlation.
 - Comparing identical mixtures measured at 7 and 28 days shows a median strength gain of 12.31 MPa across 86 mixtures.
-- Total binder content, water-to-binder ratio and logarithmic age exhibit stronger linear correlations with strength than their corresponding original inputs. These features will be evaluated during model selection.
+- Total binder content, water-to-binder ratio and logarithmic age exhibit stronger linear correlations with strength than their corresponding original inputs. The model comparison evaluates these features alongside the original inputs.
 
 ## Project Structure
 
@@ -83,7 +87,7 @@ concrete-strength-prediction/
 - Establish a baseline using a mean-value predictor and linear regression.
 - Compare regularized linear regression, decision trees, random forests and gradient boosting models.
 - Explore features such as the water-to-cement ratio, water-to-binder ratio and total binder content. Evaluate whether they improve predictive performance using cross-validation.
-- Reserve 20% of the data as a held-out test set. Where multiple observations share the same mixture at different ages, keep each mixture in a single partition and use group-aware cross-validation on the remaining data.
+- Reserve approximately 20% of unique mixtures for the test set. Keep every measurement of a mixture in the same partition and use five-fold group-aware cross-validation on the development set.
 - Select and tune models using cross-validation with a fixed random seed. Evaluate the selected model on the held-out test set and inspect prediction errors.
 - Save the final trained pipeline, including any preprocessing required for inference.
 
@@ -140,7 +144,7 @@ The mean signed test residual is -0.17 MPa, and the largest absolute error is 27
 
 ## Technology Stack
 
-| Component | Planned technology |
+| Component | Technology |
 | --- | --- |
 | Language and environment | Python 3.12, `venv`, `pip` |
 | Data preparation | pandas, NumPy |
@@ -151,32 +155,26 @@ The mean signed test residual is -0.17 MPa, and the largest absolute error is 27
 | API testing | pytest, FastAPI TestClient |
 | Containerization | Docker |
 
-## Implementation Roadmap
+## Reproducibility
 
-- [x] **Project definition** — describe the regression problem, dataset, repository structure and implementation plan.
-- [x] **Data preparation** — obtain the data, inspect its schema, standardize column names, verify units and examine missing values, duplicates and invalid observations.
-- [x] **Exploratory data analysis** — investigate feature and target distributions, correlations, outliers, strength variation with age and feature importance.
-- [x] **Model experiments** — establish baselines, compare regression algorithms and assess engineered features.
-- [x] **Hyperparameter tuning and evaluation** — tune candidate models, select the best model by validation RMSE and report held-out performance using RMSE, MAE and R².
-- [x] **Training pipeline** — reproduce the chosen preprocessing and training steps in `train.py` and export the model artifact.
-- [x] **Prediction service** — implement `POST /predict`, validate numeric inputs and return predicted strength in MPa.
-- [x] **Environment and containerization** — record dependency versions, build the Docker image and verify the prediction service locally.
-- [x] **Deployment** — verify the prediction API locally and on Render.
-- [ ] **Final documentation and reproducibility** — verify a clean setup from the repository, document the model results, API examples and exact execution commands, and prepare the public GitHub repository for submission.
-- [ ] **Capstone submission** — submit the public repository URL and final commit ID, then complete the three required peer reviews in the [course portal](https://datatalks.club/courses/ml-zoomcamp/2026/project/capstone1).
+A clean clone was verified with Python 3.12.15. All 40 notebook code cells ran and generated 18 figures. The pipeline saved by `train.py` reproduced all 205 notebook test predictions exactly in that environment. All 30 API tests passed. A Docker build without cached layers also served the example prediction.
 
 ## Running the Project
 
-Run the following commands from the repository root to create a Python 3.12 virtual environment, install the project dependencies and open the analysis notebook.
+Clone the public repository and install the pinned dependencies in a Python 3.12 virtual environment. The CSV is included.
 
 ```bash
+git clone https://github.com/dsdrajlin/concrete-strength-prediction.git
+cd concrete-strength-prediction
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-jupyter notebook notebook.ipynb
+python -m pip check
+python train.py
+python -m pytest -q
 ```
 
-Run all cells to reproduce data preparation, exploratory statistics, charts, cross-validated model comparisons, hyperparameter tuning and final test evaluation. The notebook reads the source CSV and prepares the development and test sets in memory.
+To rerun the analysis, open the notebook with `jupyter notebook notebook.ipynb` and run all cells to reproduce data preparation, exploratory statistics, charts, cross-validated model comparisons, hyperparameter tuning and final test evaluation. The notebook reads the source CSV and prepares the development and test sets in memory.
 
 ### Train and serialize the final model
 
@@ -284,9 +282,9 @@ The Linux ARM64 build returned HTTP 200 and `{"predicted_strength_mpa":41.663600
 
 ### Deploy to Render
 
-The [public API](https://concrete-strength-prediction-6gl0.onrender.com/docs) runs on Render's Free plan in Oregon. The first deployment used commit `4fa5abf` on `main`.
+The [public API](https://concrete-strength-prediction-6gl0.onrender.com/docs) runs on Render's Free plan in Oregon. Render applied the Blueprint to the existing service and deployed [commit `7f69c50`](https://github.com/dsdrajlin/concrete-strength-prediction/commit/7f69c50b9ecb1a6ac8e2ca80dc4d982484115613) from `main`. The service retained its original URL.
 
-The [Render Blueprint](render.yaml) defines a Docker web service on the Free plan in Oregon. It builds from the repository root, trains the model from the CSV, sets `PORT` to 9696 and checks `/health`. The existing public service was created manually.
+The [Render Blueprint](render.yaml) defines a Docker web service on the Free plan in Oregon. It builds from the repository root, trains the model from the CSV, sets `PORT` to 9696 and checks `/health`. The following steps reproduce the deployment in another workspace.
 
 1. Push the repository, including `render.yaml`, to the `main` branch of a GitHub repository you can connect to Render.
 2. In the [Render dashboard](https://dashboard.render.com/), select **New → Blueprint** and connect that repository. Select `main` and use the root `render.yaml` file.
@@ -305,4 +303,4 @@ curl -fsS --max-time 120 "$SERVICE_URL/predict" \
   -d '{"cement":350,"blast_furnace_slag":50,"fly_ash":0,"water":180,"superplasticizer":5,"coarse_aggregate":1000,"fine_aggregate":750,"age_days":28}'
 ```
 
-The live health check returned HTTP 200 with `{"status":"ok"}`. The prediction returned HTTP 200 with `{"predicted_strength_mpa":41.663600000000024}`. Repeating the request with zero cement returned HTTP 422.
+After the Blueprint deployment, the live health check returned HTTP 200 with `{"status":"ok"}`. The prediction returned HTTP 200 with `{"predicted_strength_mpa":41.663600000000024}`. Repeating the request with zero cement returned HTTP 422.
