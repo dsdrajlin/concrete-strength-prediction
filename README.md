@@ -2,6 +2,8 @@
 
 A machine learning regression project developed for the [Machine Learning Zoomcamp 2026 — Capstone 1](https://datatalks.club/courses/ml-zoomcamp/2026/project/capstone1) by DataTalks.Club.
 
+[Live API documentation](https://concrete-strength-prediction-6gl0.onrender.com/docs) · [Health check](https://concrete-strength-prediction-6gl0.onrender.com/health)
+
 ## Problem Description
 
 Concrete compressive strength is an important property of concrete. It depends on the proportions of the materials in the mix, the water content and the age of the concrete. These relationships can be nonlinear, making it difficult to estimate strength from the mixture composition alone.
@@ -158,7 +160,7 @@ The mean signed test residual is -0.17 MPa, and the largest absolute error is 27
 - [x] **Training pipeline** — reproduce the chosen preprocessing and training steps in `train.py` and export the model artifact.
 - [x] **Prediction service** — implement `POST /predict`, validate numeric inputs and return predicted strength in MPa.
 - [x] **Environment and containerization** — record dependency versions, build the Docker image and verify the prediction service locally.
-- [ ] **Deployment** — document local deployment with evidence of a working request. Pursue cloud deployment for the optional capstone credit.
+- [x] **Deployment** — verify the prediction API locally and on Render.
 - [ ] **Final documentation and reproducibility** — verify a clean setup from the repository, document the model results, API examples and exact execution commands, and prepare the public GitHub repository for submission.
 - [ ] **Capstone submission** — submit the public repository URL and final commit ID, then complete the three required peer reviews in the [course portal](https://datatalks.club/courses/ml-zoomcamp/2026/project/capstone1).
 
@@ -278,3 +280,25 @@ The Linux ARM64 build returned HTTP 200 and `{"predicted_strength_mpa":41.663600
 | --- | ---: | ---: | ---: |
 | macOS notebook and training script | 5.587 | 3.560 | 0.902 |
 | Docker on Linux ARM64 | 5.598 | 3.566 | 0.901 |
+
+### Deploy to Render
+
+The [public API](https://concrete-strength-prediction-6gl0.onrender.com/docs) runs on Render's Free plan in Oregon. The first deployment used commit `4fa5abf` on `main`.
+
+1. In the [Render dashboard](https://dashboard.render.com/), select **New → Web Service → Public Git Repository**.
+2. Connect `https://github.com/dsdrajlin/concrete-strength-prediction` and select `main`. Choose **Docker** and the **Free** instance type.
+3. Leave the root directory and Docker command blank. Use the repository root as the build context and `./Dockerfile` as the Dockerfile path.
+4. Under **Advanced**, set **Health Check Path** to `/health` and select **Deploy web service**. The Docker build trains the model from the CSV. Render detects the Uvicorn listener on port 9696.
+5. Wait for **Live**, then use the assigned HTTPS URL below. For later changes, use **Manual Deploy → Deploy latest commit** because this service uses a public Git URL. [Render deployment guide](https://render.com/docs/deploys)
+
+Free services spin down after 15 minutes of inactivity. Allow extra time for the first request. [Render free service limits](https://render.com/docs/free)
+
+```bash
+SERVICE_URL="https://concrete-strength-prediction-6gl0.onrender.com"
+curl -fsS --max-time 120 "$SERVICE_URL/health"
+curl -fsS --max-time 120 "$SERVICE_URL/predict" \
+  -H 'Content-Type: application/json' \
+  -d '{"cement":350,"blast_furnace_slag":50,"fly_ash":0,"water":180,"superplasticizer":5,"coarse_aggregate":1000,"fine_aggregate":750,"age_days":28}'
+```
+
+The live health check returned HTTP 200 with `{"status":"ok"}`. The prediction returned HTTP 200 with `{"predicted_strength_mpa":41.663600000000024}`. Repeating the request with zero cement returned HTTP 422.
