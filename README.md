@@ -8,7 +8,7 @@ Concrete compressive strength is an important property of concrete. It depends o
 
 The objective is to predict the compressive strength of a concrete mixture in megapascals (MPa) using its seven constituent quantities and age in days.
 
-The model will help engineers and laboratory teams compare candidate mixtures, estimate strength at different ages and prioritize mixtures for physical testing during preliminary mix design. For example, a user could estimate the 28-day strength of two mixes with different cement and water contents before selecting candidates for laboratory evaluation. A prediction will be available through a REST API that accepts the mixture composition and age.
+The model will help engineers and laboratory teams compare candidate mixtures, estimate strength at different ages and prioritize mixtures for physical testing during preliminary mix design. For example, a user could estimate the 28-day strength of two mixes with different cement and water contents before selecting candidates for laboratory evaluation. The REST API accepts mixture composition and age and returns the estimated strength in MPa.
 
 ## Dataset
 
@@ -52,7 +52,7 @@ The notebook explores the distributions, potential outliers, feature relationshi
 
 ## Project Structure
 
-The following structure describes the intended final implementation. The source data, notebook covering data preparation through final model evaluation, shared feature transformations and standalone training script are available.
+The following structure describes the intended final implementation. The source data, notebook covering data preparation through final evaluation, standalone training script, prediction API and API tests are available.
 
 ```text
 concrete-strength-prediction/
@@ -65,6 +65,8 @@ concrete-strength-prediction/
 ├── features.py           # Shared feature schema and transformations
 ├── train.py              # Reproducible training and model serialization
 ├── predict.py            # REST API for inference
+├── tests/
+│   └── test_predict.py   # Prediction and validation tests
 ├── requirements.txt      # Python dependencies
 ├── Dockerfile            # Container configuration
 ├── .dockerignore         # Docker build exclusions
@@ -142,6 +144,7 @@ The mean signed test residual is -0.17 MPa, and the largest absolute error is 27
 | Modeling and evaluation | scikit-learn |
 | Model serialization | joblib |
 | Prediction service | FastAPI, Uvicorn |
+| API testing | pytest, FastAPI TestClient |
 | Containerization | Docker |
 
 ## Implementation Roadmap
@@ -152,7 +155,7 @@ The mean signed test residual is -0.17 MPa, and the largest absolute error is 27
 - [x] **Model experiments** — establish baselines, compare regression algorithms and assess engineered features.
 - [x] **Hyperparameter tuning and evaluation** — tune candidate models, select the best model by validation RMSE and report held-out performance using RMSE, MAE and R².
 - [x] **Training pipeline** — reproduce the chosen preprocessing and training steps in `train.py` and export the model artifact.
-- [ ] **Prediction service** — implement `POST /predict`, validate numeric inputs and return predicted strength in MPa.
+- [x] **Prediction service** — implement `POST /predict`, validate numeric inputs and return predicted strength in MPa.
 - [ ] **Environment and containerization** — record dependency versions, build the Docker image and verify the prediction service locally.
 - [ ] **Deployment** — document local deployment with evidence of a working request. Pursue cloud deployment for the optional capstone credit.
 - [ ] **Final documentation and reproducibility** — verify a clean setup from the repository, document the model results, API examples and exact execution commands, and prepare the public GitHub repository for submission.
@@ -160,7 +163,7 @@ The mean signed test residual is -0.17 MPa, and the largest absolute error is 27
 
 ## Running the Project
 
-Run the following commands from the repository root to create a Python 3.12 virtual environment, install the notebook dependencies and open the analysis notebook.
+Run the following commands from the repository root to create a Python 3.12 virtual environment, install the project dependencies and open the analysis notebook.
 
 ```bash
 python3.12 -m venv .venv
@@ -189,4 +192,66 @@ python train.py --data-path data/concrete_data.csv --model-path models/model.job
 
 The serialized pipeline accepts a pandas DataFrame with the eight original predictors in the order defined by `FEATURE_COLUMNS`. The pipeline calculates the four engineered features internally when making predictions in MPa. The `features.py` module and pinned dependencies must be available when loading the artifact with `joblib.load`.
 
-The prediction service and Docker configuration will be implemented in the subsequent stages.
+### Run the prediction API locally
+
+Generate the trained model with `python train.py`, then start the service from the repository root.
+
+```bash
+uvicorn predict:app --host 127.0.0.1 --port 9696
+```
+
+Running `python predict.py` also starts the service on the same local address and port. The serialized pipeline is loaded once at startup.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/health` | Check service availability |
+| POST | `/predict` | Predict compressive strength in MPa |
+| GET | `/docs` | Interactive Swagger API documentation |
+| GET | `/openapi.json` | OpenAPI specification |
+
+Open [Swagger UI](http://127.0.0.1:9696/docs) while the service is running to explore the request and response schema and try a prediction.
+
+#### Example prediction request
+
+All seven mixture component quantities are in kg/m³, and age is in whole days. Send the following request from a separate terminal.
+
+```bash
+curl -X POST http://127.0.0.1:9696/predict \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "cement": 350.0,
+    "blast_furnace_slag": 50.0,
+    "fly_ash": 0.0,
+    "water": 180.0,
+    "superplasticizer": 5.0,
+    "coarse_aggregate": 1000.0,
+    "fine_aggregate": 750.0,
+    "age_days": 28
+  }'
+```
+
+Expected response (HTTP 200)
+
+```json
+{
+  "predicted_strength_mpa": 41.79385
+}
+```
+
+The trained pipeline calculates the engineered features internally.
+
+#### Input validation
+
+The API requires all eight input fields. Cement and water quantities must be positive; the other material quantities must be non-negative. Age must be a positive integer. Material quantities must be finite JSON numbers. Missing or unexpected fields, numeric strings, invalid numeric values and inputs outside the model's numerical range return HTTP 422.
+
+#### Run the API tests
+
+With the model artifact generated and dependencies installed, run the test suite from the repository root.
+
+```bash
+python -m pytest -q
+```
+
+The tests verify that predictions match the serialized pipeline, valid mixtures with optional ingredients set to zero are accepted, invalid requests receive HTTP 422, and the service requires a trained model at startup. No running server is required for the tests.
+
+The Docker configuration will be implemented in the subsequent stage.
