@@ -282,7 +282,7 @@ The Linux ARM64 build returned HTTP 200 and `{"predicted_strength_mpa":41.663600
 
 ### Deploy to Render
 
-The [public API](https://concrete-strength-prediction-6gl0.onrender.com/docs) runs on Render's Free plan in Oregon. Render applied the Blueprint to the existing service and deployed [commit `7f69c50`](https://github.com/dsdrajlin/concrete-strength-prediction/commit/7f69c50b9ecb1a6ac8e2ca80dc4d982484115613) from `main`. The service retained its original URL.
+The [public API](https://concrete-strength-prediction-6gl0.onrender.com/docs) runs on Render's Free plan in Oregon. Render applied the Blueprint to the existing service and redeployed it from `main`. The service retained its original URL.
 
 The [Render Blueprint](render.yaml) defines a Docker web service on the Free plan in Oregon. It builds from the repository root, trains the model from the CSV, sets `PORT` to 9696 and checks `/health`. The following steps reproduce the deployment in another workspace.
 
